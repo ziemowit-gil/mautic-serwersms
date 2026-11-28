@@ -67,6 +67,30 @@ class Configuration
     }
 
     /**
+     * Czy prosić SerwerSMS o raporty doręczeń (domyślnie tak).
+     *
+     * @throws ConfigurationException
+     */
+    public function deliveryReports(): bool
+    {
+        $this->load();
+
+        return !array_key_exists('delivery_reports', $this->features) || !empty($this->features['delivery_reports']);
+    }
+
+    /**
+     * Czy blokować kanał SMS (DNC „odbity”) przy trwałym błędzie numeru z raportu doręczenia.
+     *
+     * @throws ConfigurationException
+     */
+    public function blockUndeliverable(): bool
+    {
+        $this->load();
+
+        return !empty($this->features['block_undeliverable']);
+    }
+
+    /**
      * @throws ConfigurationException
      */
     public function isTestMode(): bool

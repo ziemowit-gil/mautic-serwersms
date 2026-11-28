@@ -8,7 +8,9 @@ use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\SmsBundle\Entity\Stat;
 use Mautic\SmsBundle\Sms\TransportInterface;
+use MauticPlugin\MauticSerwerSmsBundle\Dlr\DlrSigner;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -16,6 +18,9 @@ use Psr\Log\LoggerInterface;
  *
  * Zwraca true po przyjęciu wiadomości do kolejki SerwerSMS albo tekst błędu,
  * który Mautic zapisuje przy statystyce wysyłki.
+ *
+ * Gdy Mautic poda statystykę wysyłki (Stat), do żądania dochodzi dlr_url z jej
+ * tracking_hash i podpisem — SerwerSMS odeśle tam raport doręczenia (DlrController).
  */
 class SerwerSmsTransport implements TransportInterface
 {
@@ -33,15 +38,17 @@ class SerwerSmsTransport implements TransportInterface
     public function __construct(
         private Configuration $configuration,
         private LoggerInterface $logger,
+        private DlrSigner $dlrSigner,
     ) {
     }
 
     /**
-     * @param string $content
+     * @param string    $content
+     * @param Stat|null $stat    statystyka wysyłki — TransportChain przekazuje ją jako trzeci argument
      *
      * @return bool|string
      */
-    public function sendSms(Lead $lead, $content)
+    public function sendSms(Lead $lead, $content, ?Stat $stat = null)
     {
         $number = $lead->getLeadPhoneNumber();
         if (null === $number || '' === trim((string) $number)) {
@@ -74,7 +81,23 @@ class SerwerSmsTransport implements TransportInterface
                 $payload['test'] = 'true';
             }
 
-            return $this->interpret($this->post($token, $payload), $phone);
+            $dlrUrl = null;
+            if (null !== $stat && $this->configuration->deliveryReports()) {
+                $dlrUrl = $this->dlrSigner->buildUrl((string) $stat->getTrackingHash());
+                if (null !== $dlrUrl) {
+                    $payload['dlr_url'] = $dlrUrl;
+                }
+            }
+
+            $data   = $this->post($token, $payload);
+            $result = $this->interpret($data, $phone);
+
+            if (true === $result && null !== $stat && isset($data['items'][0]['id'])) {
+                // Identyfikator SerwerSMS przy statystyce — przydaje się przy szukaniu w panelu SerwerSMS.
+                $stat->addDetail('serwersms_id', (string) $data['items'][0]['id']);
+            }
+
+            return $result;
         } catch (NumberParseException $e) {
             $this->logger->warning('SerwerSMS: niepoprawny numer telefonu', ['exception' => $e, 'lead' => $lead->getId()]);
 

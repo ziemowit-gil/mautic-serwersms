@@ -8,6 +8,7 @@ Plugin dodaje do Mautica dostawcę SMS **SerwerSMS.pl** (HTTPS API v2). Po włą
 - Tryb testowy: SerwerSMS sprawdza żądanie, ale nic nie wysyła i nie pobiera opłat.
 - Numery normalizowane do E.164; 9-cyfrowe bez kierunkowego traktowane jako polskie (+48).
 - Błędy API (np. `SerwerSMS 1012: Nieprawidłowy token API`) trafiają do statystyki wysyłki w Mauticu i do logu.
+- Raporty doręczeń (DLR): SMS niedoręczony jest w statystykach Mautica oznaczany jako nieudany, z przyczyną; opcjonalnie blokada kanału SMS dla numerów, na które nie da się doręczyć.
 - Własna pozycja menu „Wiadomości SMS” (wbudowana pokazuje się tylko przy Twilio).
 
 Wymagania: Mautic 5.x lub 6.x, PHP z rozszerzeniem cURL. Plugin nie tworzy tabel.
@@ -59,6 +60,24 @@ php bin/console cache:clear
 
 Wyłącz integrację w Ustawienia → Wtyczki, usuń katalog `plugins/MauticSerwerSmsBundle`, potem `cache:clear` i `mautic:plugins:reload`.
 
+## Raporty doręczeń (od wersji 1.1.0)
+
+Przy każdej wysyłce plugin dodaje do żądania `dlr_url`:
+
+```
+https://<site_url>/serwersms/dlr/<tracking_hash>/<podpis>?smsid=#SMSID#&stan=#STAN#&data=#DATA#&przyczyna=#PRZYCZYNA#
+```
+
+- `tracking_hash` to identyfikator statystyki wysyłki w Mauticu, a podpis to HMAC-SHA256 z tokenem API (bez znajomości tokenu nikt nie oznaczy cudzego SMS-a; zły podpis → 403).
+- **Doręczono** → wpis „delivered” w szczegółach statystyki. **Niedoręczono / niewysłano** → statystyka nieudana (`is_failed`) z przyczyną, widać to w statystykach wiadomości SMS. **Oczekiwanie** → tylko wpis.
+- Opcja **„Blokuj numery, na które nie da się doręczyć”** (domyślnie wyłączona): przy trwałym błędzie numeru (błędny, nieobsługiwany, czarna lista) kontakt dostaje blokadę kanału SMS (Do Not Contact, „odbity”).
+- Endpoint odpowiada `OK`; przy błędzie zapisu zwraca 500 i SerwerSMS ponawia (5, 15, 60 min, 24 h). Powtórzony raport jest pomijany.
+- Wymaga poprawnego **adresu strony** (Konfiguracja → Ustawienia systemowe → `site_url`, np. `https://marketing.feer.org.pl`) i dostępu do niego z internetu. Raporty można wyłączyć w karcie wtyczki („Raporty doręczeń” = Nie).
+- W trybie testowym SerwerSMS nic nie wysyła, więc raportów nie ma.
+- Ustawienie adresu raportów w panelu SerwerSMS nie jest potrzebne — `dlr_url` z żądania ma pierwszeństwo.
+
+Po aktualizacji z 1.0.0: `git pull`, `cache:clear` i `mautic:plugins:reload` (nowa trasa i usługi).
+
 ## Czego jeszcze nie ma
 
-Raportów doręczeń (DLR) i odpowiedzi SMS. Status w Mauticu oznacza „przyjęte przez SerwerSMS”, a nie „doręczone”; raporty doręczeń są w panelu SerwerSMS.
+Odpowiedzi SMS (wiadomości przychodzących).

@@ -102,6 +102,18 @@ class SerwerSmsIntegration extends AbstractIntegration
             'help'  => 'mautic.serwersms.form.test_mode.help',
         ]);
 
+        $builder->add('delivery_reports', YesNoButtonGroupType::class, [
+            'label' => 'mautic.serwersms.form.delivery_reports',
+            'data'  => (bool) ($data['delivery_reports'] ?? true),
+            'help'  => 'mautic.serwersms.form.delivery_reports.help',
+        ]);
+
+        $builder->add('block_undeliverable', YesNoButtonGroupType::class, [
+            'label' => 'mautic.serwersms.form.block_undeliverable',
+            'data'  => (bool) ($data['block_undeliverable'] ?? false),
+            'help'  => 'mautic.serwersms.form.block_undeliverable.help',
+        ]);
+
         // Te same pola co przy Twilio — Mautic czyta z nich limit częstotliwości SMS.
         $builder->add('frequency_number', NumberType::class, [
             'scale'      => 0,

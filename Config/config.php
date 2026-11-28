@@ -5,8 +5,22 @@ declare(strict_types=1);
 return [
     'name'        => 'SerwerSMS.pl',
     'description' => 'Wysyłka SMS z Mautica przez bramkę SerwerSMS.pl (HTTPS API v2).',
-    'version'     => '1.0.0',
+    'version'     => '1.1.0',
     'author'      => 'Fundacja FEER',
+
+    'routes' => [
+        'public' => [
+            // Raporty doręczeń od SerwerSMS (adres podawany w dlr_url przy każdej wysyłce).
+            'mautic_serwersms_dlr' => [
+                'path'         => '/serwersms/dlr/{hash}/{sig}',
+                'controller'   => 'MauticPlugin\MauticSerwerSmsBundle\Controller\DlrController::dlrAction',
+                'requirements' => [
+                    'hash' => '[A-Za-z0-9]{8,64}',
+                    'sig'  => '[a-f0-9]{32}',
+                ],
+            ],
+        ],
+    ],
 
     'services' => [
         'other' => [
@@ -21,6 +35,7 @@ return [
                 'arguments' => [
                     'mautic.serwersms.configuration',
                     'monolog.logger.mautic',
+                    MauticPlugin\MauticSerwerSmsBundle\Dlr\DlrSigner::class,
                 ],
                 'tag'          => 'mautic.sms_transport',
                 'tagArguments' => [
