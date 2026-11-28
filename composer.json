@@ -1,0 +1,15 @@
+{
+    "name": "ziemowit-gil/mautic-serwersms-bundle",
+    "description": "Mautic 5/6 plugin: SMS channel transport for SerwerSMS.pl (HTTPS API v2).",
+    "type": "mautic-plugin",
+    "license": "GPL-3.0-or-later",
+    "keywords": ["mautic", "plugin", "sms", "serwersms"],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "mautic/core-lib": "^5.0 || ^6.0"
+    },
+    "extra": {
+        "install-directory-name": "MauticSerwerSmsBundle"
+    }
+}
