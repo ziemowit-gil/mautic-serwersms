@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'name'        => 'SerwerSMS.pl',
     'description' => 'Wysyłka SMS z Mautica przez bramkę SerwerSMS.pl (HTTPS API v2).',
-    'version'     => '1.1.0',
+    'version'     => '1.0.0',
     'author'      => 'Fundacja FEER',
 
     'routes' => [

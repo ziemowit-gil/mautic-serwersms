@@ -60,7 +60,7 @@ php bin/console cache:clear
 
 Wyłącz integrację w Ustawienia → Wtyczki, usuń katalog `plugins/MauticSerwerSmsBundle`, potem `cache:clear` i `mautic:plugins:reload`.
 
-## Raporty doręczeń (od wersji 1.1.0)
+## Raporty doręczeń
 
 Przy każdej wysyłce plugin dodaje do żądania `dlr_url`:
 
@@ -76,7 +76,9 @@ https://<site_url>/serwersms/dlr/<tracking_hash>/<podpis>?smsid=#SMSID#&stan=#ST
 - W trybie testowym SerwerSMS nic nie wysyła, więc raportów nie ma.
 - Ustawienie adresu raportów w panelu SerwerSMS nie jest potrzebne — `dlr_url` z żądania ma pierwszeństwo.
 
-Po aktualizacji z 1.0.0: `git pull`, `cache:clear` i `mautic:plugins:reload` (nowa trasa i usługi).
+Po aktualizacji wystarczą `git pull` i `cache:clear` (nowa trasa i usługi wczytują się z cache).
+
+**Uwaga — wersja wtyczki zostaje 1.0.0.** Mautic 6.0 przy podbiciu wersji wtyczki bez własnych tabel wywraca `mautic:plugins:reload` błędem `PluginUpdateEvent::__construct(): Argument #3 ($metadata) must be of type array, null given` (ReloadHelper przekazuje `null` zamiast pustej tablicy). Dlatego numer wersji w `Config/config.php` się nie zmienia, a historia zmian jest w gicie.
 
 ## Czego jeszcze nie ma
 
